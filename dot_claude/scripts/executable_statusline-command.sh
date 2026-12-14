@@ -25,11 +25,27 @@ IFS=$'\x1f' read -r model effort cwd used total_output cost vim_mode wt_name wt_
 # Agent name: the address other sessions use with SendMessage (e.g. "claude-dc").
 # The statusline JSON doesn't carry it (session_name skips default display
 # names), so look it up from `claude agents --json` by session id.
+# That call takes ~0.4s, so cache the name per session for a short TTL.
+AGENT_NAME_CACHE_TTL_SECONDS=30
 agent_name=""
 if [ -n "$session_id" ]; then
-  agent_name=$(claude agents --json 2>/dev/null \
-    | jq -r --arg session_id "$session_id" '.[] | select(.sessionId == $session_id) | .name // empty' \
-    | head -1)
+  agent_name_cache="${TMPDIR:-/tmp}/claude-statusline-agent-name-${session_id//\//_}"
+  cache_mtime=$(stat -c %Y "$agent_name_cache" 2>/dev/null || stat -f %m "$agent_name_cache" 2>/dev/null)
+  cache_is_fresh=0
+  case "$cache_mtime" in
+    ''|*[!0-9]*) ;;
+    *) [ $(( $(date +%s) - cache_mtime )) -lt "$AGENT_NAME_CACHE_TTL_SECONDS" ] && cache_is_fresh=1 ;;
+  esac
+
+  if [ "$cache_is_fresh" -eq 1 ]; then
+    agent_name=$(cat "$agent_name_cache" 2>/dev/null)
+  elif agents_json=$(claude agents --json 2>/dev/null) \
+    && agent_name=$(printf '%s' "$agents_json" \
+      | jq -r --arg session_id "$session_id" 'first(.[] | select(.sessionId == $session_id) | .name // empty)' 2>/dev/null); then
+    # Write-then-rename so a concurrent refresh never reads a partial file.
+    printf '%s' "$agent_name" > "$agent_name_cache.$$" 2>/dev/null \
+      && mv -f "$agent_name_cache.$$" "$agent_name_cache" 2>/dev/null
+  fi
 fi
 
 # Git info (from git directly, falling back to Claude's worktree data)
@@ -40,18 +56,26 @@ git_branch=$(git --no-optional-locks -C "$git_dir" symbolic-ref --short HEAD 2>/
   || git --no-optional-locks -C "$git_dir" rev-parse --short HEAD 2>/dev/null)
 [ -z "$git_branch" ] && git_branch="$wt_branch"
 
-# Worktree detection (check if cwd is a linked worktree)
-git_common=$(git --no-optional-locks -C "$git_dir" rev-parse --git-common-dir 2>/dev/null)
-git_gitdir=$(git --no-optional-locks -C "$git_dir" rev-parse --git-dir 2>/dev/null)
+# Worktree detection (check if cwd is a linked worktree). Absolute paths, since
+# from a subdir of the main checkout --git-common-dir is relative ("../.git")
+# while --git-dir is absolute, which would look like a mismatch.
+git_common=$(git --no-optional-locks -C "$git_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+git_gitdir=$(git --no-optional-locks -C "$git_dir" rev-parse --path-format=absolute --git-dir 2>/dev/null)
+is_linked_worktree=0
 wt_detected=""
 if [ -n "$git_common" ] && [ -n "$git_gitdir" ] && [ "$git_common" != "$git_gitdir" ]; then
+  is_linked_worktree=1
   wt_detected=$(basename "$git_dir")
 fi
 [ -z "$wt_detected" ] && wt_detected="$wt_name"
 
 # Linear ticket in branch name (e.g. ec-eng-1234-fix-thing -> ENG-1234).
 # Strip the personal "ec-" prefix first so it isn't mistaken for a team key.
-LINEAR_WORKSPACE="numeric"
+linear_workspace=""
+linear_workspace_file="$HOME/.config/agent-work/linear-workspace"
+if [ -r "$linear_workspace_file" ]; then
+  IFS= read -r linear_workspace < "$linear_workspace_file"
+fi
 linear_ticket=$(printf '%s' "${git_branch#ec-}" | grep -oE '[a-zA-Z]+-[0-9]+' | head -1 | tr '[:lower:]' '[:upper:]')
 
 # Git status counts (staged / modified / untracked / ahead / behind) — a
@@ -194,13 +218,15 @@ if [ -n "$used" ]; then
 fi
 
 # Inside git, show the nearest repo/worktree root, prefixed with the origin repo
-# name when the root dir is named differently (~/Numeric/fdp/master ->
-# fdp/master, ~/Numeric/agent-skills -> agent-skills). Outside git, the cwd.
+# name when the root dir is named differently or is a linked worktree
+# (~/work/app/main -> app/main, ~/work/tools -> tools). Outside git, show the cwd.
 path_label=""
 git_toplevel=$(git --no-optional-locks -C "$git_dir" rev-parse --show-toplevel 2>/dev/null)
 if [ -n "$git_toplevel" ]; then
   path_label=$(basename "$git_toplevel")
-  [ -n "$repo_name" ] && [ "$repo_name" != "$path_label" ] && path_label="${repo_name}/${path_label}"
+  if [ -n "$repo_name" ] && { [ "$repo_name" != "$path_label" ] || [ "$is_linked_worktree" -eq 1 ]; }; then
+    path_label="${repo_name}/${path_label}"
+  fi
 elif [ -n "$cwd" ]; then
   path_label=$(fmt_path "$cwd")
 fi
@@ -267,8 +293,8 @@ build_line() {
 
     # If the branch references a Linear ticket, make it an OSC 8 hyperlink
     # (cmd+click to open; needs a hyperlink-capable terminal like iTerm2/Kitty/WezTerm)
-    if [ -n "$linear_ticket" ]; then
-      ticket_url="https://linear.app/${LINEAR_WORKSPACE}/issue/${linear_ticket}"
+    if [ -n "$linear_ticket" ] && [[ "$linear_workspace" =~ ^[a-zA-Z0-9-]+$ ]]; then
+      ticket_url="https://linear.app/${linear_workspace}/issue/${linear_ticket}"
       git_content="\033]8;;${ticket_url}\a${branch_color}${branch_text}${RST}\033]8;;\a"
     else
       git_content="${branch_color}${branch_text}${RST}"

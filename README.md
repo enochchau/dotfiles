@@ -60,6 +60,18 @@ Add a new file:
 chezmoi add ~/.config/foo/bar.toml
 ```
 
+## Claude Code and Codex
+
+Edit the shared instructions in `dot_claude/CLAUDE.md`. Codex reads those instructions through `~/.codex/AGENTS.md`. The instructions reference shared rules, skills, and the `agentsay.sh` comment helper under `~/.agents`. Chezmoi also renders the coding standards into Claude’s rules directory so Claude can load them by file type. The comment helper uses `cowsay`.
+
+Use `~/.agents/locks/heavy.lock` for heavy commands. It points to the original lock file so existing sessions and new sessions still queue on the same lock.
+
+Set the shared reasoning effort in `.chezmoidata/agent-defaults.toml`. The `modify_` templates update selected settings, add the Rex startup hooks, and preserve unrelated settings such as models, permissions, and desktop state. Use `chezmoi diff` before `chezmoi apply`. For settings managed by a template, edit the template from the source repo.
+
+Work machines can add `~/.config/agent-work/claude-settings.json`. It is a JSON object containing just the local settings to merge, such as work plugin and marketplace definitions. Keep this file outside the dotfiles repo and set its mode to `600`. An optional `~/.config/agent-work/linear-workspace` holds the workspace slug for Claude’s statusline links. Work-only skills can stay under `~/.claude/skills`. The comment skill can also use a local `example-comments.md` in its skill directory.
+
+A private work repo is useful if the overlay needs a backup or a second work machine. Check it out to `~/.config/agent-work` on the work machine. The same templates load it from that location. Link any skill folders in that checkout into `~/.claude/skills` or `~/.agents/skills` on the work machine. Keep credentials and session state in the apps that own them.
+
 ## Structure
 
 ```
@@ -81,8 +93,9 @@ dotfiles/
 │   ├── ghostty/
 │   ├── Code/User/             # VSCode settings
 │   └── mise/
-├── dot_claude/                # Claude Code config
-└── dot_codex/                 # Codex config
+├── dot_agents/                # Shared rules, skills, scripts, and assets
+├── dot_claude/                # Shared instructions and Claude Code config
+└── dot_codex/                 # Codex config and link to the shared instructions
 ```
 
 ## OS Behavior

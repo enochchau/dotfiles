@@ -1,0 +1,17 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $original := .chezmoi.stdin | trim | default "{}" | mustFromJson -}}
+{{- $config := deepCopy $original -}}
+{{- $_ := set $config "effortLevel" .agent_defaults.reasoning_effort -}}
+{{- if not (hasKey $config "statusLine") -}}
+  {{- $_ := set $config "statusLine" (dict "type" "command" "command" "bash ~/.claude/scripts/statusline-command.sh") -}}
+{{- end -}}
+{{- $workSettings := joinPath .chezmoi.destDir ".config" "agent-work" "claude-settings.json" -}}
+{{- if stat $workSettings -}}
+  {{- $config = mustMergeOverwrite $config (include $workSettings | mustFromJson) -}}
+{{- end -}}
+{{- $config = includeTemplate "agent-rex-session-start" (dict "agent" "claude" "config" $config) | mustFromJson -}}
+{{- if and .chezmoi.stdin (deepEqual $original $config) -}}
+  {{- .chezmoi.stdin -}}
+{{- else -}}
+  {{- toPrettyJson $config }}
+{{ end -}}

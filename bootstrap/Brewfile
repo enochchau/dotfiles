@@ -1,4 +1,5 @@
 brew "bat"
+brew "cowsay"
 brew "difftastic"
 brew "fd"
 brew "ffmpeg"

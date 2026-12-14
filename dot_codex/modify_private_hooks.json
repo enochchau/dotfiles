@@ -1,0 +1,8 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $original := .chezmoi.stdin | trim | default "{}" | mustFromJson -}}
+{{- $config := includeTemplate "agent-rex-session-start" (dict "agent" "codex" "config" (deepCopy $original)) | mustFromJson -}}
+{{- if and .chezmoi.stdin (deepEqual $original $config) -}}
+  {{- .chezmoi.stdin -}}
+{{- else -}}
+  {{- toPrettyJson $config }}
+{{ end -}}

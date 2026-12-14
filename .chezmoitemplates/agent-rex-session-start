@@ -1,0 +1,20 @@
+{{- $config := .config -}}
+{{- $hooks := get $config "hooks" | default (dict) -}}
+{{- $startup := get $hooks "SessionStart" | default (list) -}}
+{{- $command := printf "/bin/sh -c 'rex __internal session-start --agent %s --feature-session-naming=false 2>/dev/null || true'" .agent -}}
+{{- $installed := false -}}
+{{- range $startup -}}
+  {{- if not (get . "matcher") -}}
+    {{- range get . "hooks" -}}
+      {{- if eq (get . "command") $command -}}
+        {{- $installed = true -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $installed -}}
+  {{- $hook := dict "type" "command" "command" $command "timeout" 5 "statusMessage" "Loading Rex terminal context" -}}
+  {{- $_ := set $hooks "SessionStart" (append $startup (dict "hooks" (list $hook))) -}}
+  {{- $_ := set $config "hooks" $hooks -}}
+{{- end -}}
+{{- toJson $config -}}
