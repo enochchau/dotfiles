@@ -43,7 +43,7 @@ chezmoi re-add
 chezmoi re-add ~/.config/nvim/init.lua
 
 # Commit from the source directory
-cd ~/.local/share/chezmoi
+cd "$(chezmoi source-path)"
 git add -A && git commit
 ```
 
@@ -62,15 +62,34 @@ chezmoi add ~/.config/foo/bar.toml
 
 ## Claude Code and Codex
 
-Edit the shared instructions in `dot_claude/CLAUDE.md`. Codex reads those instructions through `~/.codex/AGENTS.md`. The instructions reference shared rules, skills, and the `agentsay.sh` comment helper under `~/.agents`. Chezmoi also renders the coding standards into Claude’s rules directory so Claude can load them by file type. The comment helper uses `cowsay`.
+Claude reads `~/.claude/CLAUDE.md`. Codex reads the same file through `~/.codex/AGENTS.md`. The shared file has separate orchestration rules for Fable in Claude and Astra in Codex.
 
-Use `~/.agents/locks/heavy.lock` for heavy commands. It points to the original lock file so existing sessions and new sessions still queue on the same lock.
+### Edit and apply
 
-Set the shared reasoning effort in `.chezmoidata/agent-defaults.toml`. The `modify_` templates update selected settings, add the Rex startup hooks, and preserve unrelated settings such as models, permissions, and desktop state. Use `chezmoi diff` before `chezmoi apply`. For settings managed by a template, edit the template from the source repo.
+Edit the source files in `~/dotfiles`.
 
-Work machines can add `~/.config/agent-work/claude-settings.json`. It is a JSON object containing just the local settings to merge, such as work plugin and marketplace definitions. Keep this file outside the dotfiles repo and set its mode to `600`. An optional `~/.config/agent-work/linear-workspace` holds the workspace slug for Claude’s statusline links. Work-only skills can stay under `~/.claude/skills`. The comment skill can also use a local `example-comments.md` in its skill directory.
+| To change | Edit |
+| --- | --- |
+| Shared instructions or orchestration rules | [`dot_claude/CLAUDE.md`](dot_claude/CLAUDE.md) |
+| Coding standards | [`dot_agents/rules/coding-standards.md`](dot_agents/rules/coding-standards.md). Chezmoi also renders this into Claude’s path-scoped rules directory. |
+| Shared reasoning effort | [`.chezmoidata/agent-defaults.toml`](.chezmoidata/agent-defaults.toml) |
+| App settings | [`dot_claude/modify_settings.json`](dot_claude/modify_settings.json) or [`dot_codex/modify_private_config.toml`](dot_codex/modify_private_config.toml). These update selected keys and preserve your app-local settings. |
+| Rex startup hook for both apps | [`.chezmoitemplates/agent-rex-session-start`](.chezmoitemplates/agent-rex-session-start) |
 
-A private work repo is useful if the overlay needs a backup or a second work machine. Check it out to `~/.config/agent-work` on the work machine. The same templates load it from that location. Link any skill folders in that checkout into `~/.claude/skills` or `~/.agents/skills` on the work machine. Keep credentials and session state in the apps that own them.
+The shared skills and `agentsay.sh` are reachable under `~/.agents`. `agentsay.sh` uses `cowsay`. Both assistants use `~/.agents/locks/heavy.lock`, which points to the original lock so sessions using either path share one queue.
+
+Preview and apply just the assistant files.
+
+```bash
+chezmoi diff ~/.agents ~/.claude ~/.codex
+chezmoi apply ~/.agents ~/.claude ~/.codex
+```
+
+### Work machines
+
+Put work plugin and marketplace settings in `~/.config/agent-work/claude-settings.json` with file mode `600`. Chezmoi merges that JSON into Claude’s settings when the file exists. The optional `linear-workspace` file in the same directory sets the workspace slug for Claude’s statusline links. Work-only skills and comment examples can live in the app’s skill directory.
+
+For a backup or another work machine, you can check out a private repo at `~/.config/agent-work`. The templates already read that location. Link any work skills into `~/.claude/skills` or `~/.agents/skills` and keep credentials and session state in the apps.
 
 ## Structure
 
@@ -89,6 +108,7 @@ dotfiles/
 ├── dot_config/
 │   ├── zsh/                   # Zsh config (ZDOTDIR)
 │   ├── tmux/
+│   ├── rex/                   # Rex keybindings
 │   ├── nvim/
 │   ├── ghostty/
 │   ├── Code/User/             # VSCode settings
