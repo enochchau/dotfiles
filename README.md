@@ -62,15 +62,16 @@ chezmoi add ~/.config/foo/bar.toml
 
 ## Claude Code and Codex
 
-Claude reads `~/.claude/CLAUDE.md`. Codex reads the same file through `~/.codex/AGENTS.md`. The shared file has separate orchestration rules for Fable in Claude and Astra in Codex.
+Claude reads `~/.claude/CLAUDE.md` and Codex reads `~/.codex/AGENTS.md`. Chezmoi renders both from one shared template, swapping in the agent-specific parts: the orchestration rules (Fable in Claude, Astra in Codex), Claude Code tool notes under Heavy Commands, and the name in the agent bubble examples.
 
 ### Edit and apply
 
-Edit the source files in `~/dotfiles`.
+Edit the source files in `~/dotfiles`. `chezmoi re-add` does not overwrite templates, so live edits to `~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md` don't come back. Edit the template instead.
 
 | To change | Edit |
 | --- | --- |
-| Shared instructions or orchestration rules | [`dot_claude/CLAUDE.md`](dot_claude/CLAUDE.md) |
+| Shared instructions, with `.agent` conditionals for agent-specific text | [`.chezmoitemplates/agent-instructions.md`](.chezmoitemplates/agent-instructions.md). [`dot_claude/CLAUDE.md.tmpl`](dot_claude/CLAUDE.md.tmpl) and [`dot_codex/AGENTS.md.tmpl`](dot_codex/AGENTS.md.tmpl) only include it. |
+| Orchestration rules | [`.chezmoitemplates/agent-orchestration-claude.md`](.chezmoitemplates/agent-orchestration-claude.md) or [`.chezmoitemplates/agent-orchestration-codex.md`](.chezmoitemplates/agent-orchestration-codex.md) |
 | Coding standards | [`dot_agents/rules/coding-standards.md`](dot_agents/rules/coding-standards.md). Chezmoi also renders this into Claude’s path-scoped rules directory. |
 | Shared reasoning effort | [`.chezmoidata/agent-defaults.toml`](.chezmoidata/agent-defaults.toml) |
 | App settings | [`dot_claude/modify_settings.json`](dot_claude/modify_settings.json) or [`dot_codex/modify_private_config.toml`](dot_codex/modify_private_config.toml). These update selected keys and preserve your app-local settings. |
@@ -99,6 +100,7 @@ dotfiles/
 ├── .chezmoiexternal.toml      # External git repos (antidote)
 ├── .chezmoiignore             # OS-conditional file exclusion
 ├── .chezmoiscripts/           # Run scripts (chsh, mise install, etc.)
+├── .chezmoitemplates/         # Shared templates (agent instructions, Rex hook)
 ├── bootstrap/                 # Per-system bootstrap scripts
 │   ├── darwin.sh
 │   ├── linux.sh
@@ -114,8 +116,8 @@ dotfiles/
 │   ├── Code/User/             # VSCode settings
 │   └── mise/
 ├── dot_agents/                # Shared rules, skills, scripts, and assets
-├── dot_claude/                # Shared instructions and Claude Code config
-└── dot_codex/                 # Codex config and link to the shared instructions
+├── dot_claude/                # Claude Code config and CLAUDE.md wrapper
+└── dot_codex/                 # Codex config and AGENTS.md wrapper
 ```
 
 ## OS Behavior

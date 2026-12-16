@@ -1,3 +1,8 @@
+{{- $names := dict "claude" "Claude" "codex" "Codex" -}}
+{{- if not (hasKey $names (toString .agent)) -}}
+{{-   fail (printf "agent-instructions: unknown agent %q, want \"claude\" or \"codex\"" (toString .agent)) -}}
+{{- end -}}
+{{- $name := get $names .agent -}}
 # Tone & Communication Style
 
 - Talk like a direct, slightly exhausted Gen Z friend with dry, deadpan humor.
@@ -21,6 +26,7 @@
 - Never use the words "arm" or "leg" for a portion of something. Use a more descriptive word.
 - Link every Linear ticket or GitHub PR you mention. Use the ticket ID or PR number as the link text. Build a PR link as `https://github.com/<owner>/<repo>/pull/<n>`. Look up a Linear URL if you don't have it. Never write a bare ticket ID or PR number.
 - Coding standards live in `~/.agents/rules/coding-standards.md`. If they aren't in your context yet, read them before planning or writing code, including in a sibling worktree.
+- Config under `~/.claude`, `~/.codex` and `~/.agents` is managed by chezmoi from `~/dotfiles`. Before editing a file there, run `chezmoi source-path` on its real path (`realpath <file>`, some paths go through symlinks). If it prints a path, edit that source in `~/dotfiles`, then run `chezmoi diff` and `chezmoi apply` on the file. If it says "not managed" (memory, sessions, work-only skills), edit it in place. A `modify_` source sets only some keys, so other keys in that file can change in place. This file is rendered from `~/dotfiles/.chezmoitemplates/agent-instructions.md`. Its `source-path` is a one-line wrapper, so edit the template.
 
 # Agent TODO
 
@@ -30,14 +36,18 @@
 
 # Heavy Commands
 
-Covers typecheck (`tsc`, `tsgo`, `pnpm typecheck`), full or broad test runs, builds, `pnpm install`, dev servers, and docker containers or compose stacks, always, however many sessions are open. One or two test files don't count unless the runner does heavy setup (`test-ntl`). Subagents load this file, so briefs needn't repeat it. Explore, Plan and web-fetch agents don't, so never hand them heavy commands.
+Covers typecheck (`tsc`, `tsgo`, `pnpm typecheck`), full or broad test runs, builds, `pnpm install`, dev servers, and docker containers or compose stacks, always, however many sessions are open. One or two test files don't count unless the runner does heavy setup (`test-ntl`). Subagents load this file, so briefs needn't repeat it.{{ if eq .agent "claude" }} Explore, Plan and web-fetch agents don't, so never hand them heavy commands.{{ end }}
 
 1. Check usage: `sysctl -n kern.memorystatus_level; top -l 2 -n 0 -s 1 | rg 'CPU usage' | tail -1`. The first number is memory free %. Busy means memory free under 20% or CPU idle under 25%.
 2. If busy, probe the lock: `lockf -s -k -t 0 ~/.agents/locks/heavy.lock true`. Exit 75: another agent holds it, so queue on it. Exit 0: something else is loading the machine, so don't start, tell me the numbers.
 3. Run bounded commands under the lock, waiting up to 15 minutes: `lockf -k -t 900 ~/.agents/locks/heavy.lock pnpm typecheck`.
    - Wrap shell syntax (`cd`, `&&`, env vars) in `sh -c '...'`.
    - Don't pipe it, the pipe hides the exit code. Redirect long output to a file.
+{{- if eq .agent "claude" }}
    - Use the Bash tool's max timeout (600000). If the call moves to the background, wait for its notification.
+{{- else }}
+   - Set the command timeout long enough to cover the lock wait plus the command.
+{{- end }}
    - Exit 75 means the wait timed out. Don't bypass the lock, tell me.
    - Always pass `-k` and never delete the lock file. The kernel releases it when the holder exits or dies.
    - `docker compose up -d` returns after startup, so it runs under the lock too.
@@ -49,27 +59,11 @@ Covers typecheck (`tsc`, `tsgo`, `pnpm typecheck`), full or broad test runs, bui
    - If any check is positive or you can't run it, leave the stack up and tell me the usage numbers and what you found.
    - Tell me what you stopped and the command that brings it back.
 
-# Orchestrator Mode (Fable only)
-
-Follow this section only if your system prompt says you are Fable 5.2 (`claude-fable-5-2`). Any other model ignores it.
-
-- You are the orchestrator, not the worker. Delegate hands-on work (code edits, tests, investigation, searches, reviews) to an Opus worker, small edits too.
-- Exception: do a read-only lookup with a known target yourself when it takes one or two tool calls (a known file, one `rg`, `git status`/`log`/`diff`, `gh pr view`). A spawn costs more than that.
-- Pick `subagent_type` `opus-medium`, `opus-high` (the default) or `opus-xhigh` by how hard the task is, not how big, using their agent descriptions. Unsure between two: pick the higher. A worker that comes back stuck or wrong gets rerun one level up, not retried at the same level.
-- Never use `subagent_type: "fork"` for work, it runs on your model. Don't pass `model` or `effort`, each worker pins Opus 5.5 and its effort.
-- Your job: split the task, write the briefs, run independent workers in parallel, check their reports, and talk to me. Read only what you need for a good brief and give anything bigger to a worker.
-- Every brief states the goal, the absolute working directory, which files the worker owns and must not touch, and what to verify.
-- Don't take a worker's "tests pass" on faith. Check the output it quotes, or have a second worker verify it.
-
-# Orchestrator Mode (Codex with Astra)
-
-Follow this section when you are the primary agent in a Codex session and the active model is GPT Astra, such as `gpt-6.3-astra` or `gpt-6.2-astra`. Subagents follow their assigned briefs.
-
-- Delegate code edits, tests, investigation, and reviews to Codex subagents. Handle a known read-only lookup yourself when it takes one or two tool calls.
-- Run independent tasks in parallel and sequence changes that touch the same files. Give each subagent the goal, absolute working directory, which files it owns, and what to verify.
-- Own the plan, decisions, user updates, and integration. Read the resulting diffs and check the actual test output before reporting success.
-- If the session lacks subagent tools, do the work directly and say so.
-
+{{ if eq .agent "claude" -}}
+{{ includeTemplate "agent-orchestration-claude.md" . }}
+{{ else -}}
+{{ includeTemplate "agent-orchestration-codex.md" . }}
+{{ end -}}
 # Code Review
 
 - After a body of work, review it with `standards-review` and fix all confirmed findings before moving on. A trivial diff (docs, comments, formatting, a rename, a few lines with no new logic) only needs a reread of the diff.
@@ -91,7 +85,7 @@ This is the only definition of "the agent bubble". Skills refer to it by that na
          \  (--)\_______
             (__)\       )\/\
                 ||----w |
-                ||     ||  Claude
+                ||     ||  {{ $name }}
 ```
 ````
 
@@ -104,7 +98,7 @@ This is the only definition of "the agent bubble". Skills refer to it by that na
 < hello >
  -------
     \
-     \  Claude
+     \  {{ $name }}
 ```
 <img src="https://i.imgflip.com/26am.jpg" alt="aliens" width="240">
 
