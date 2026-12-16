@@ -1,7 +1,11 @@
 {{- /* chezmoi:modify-template */ -}}
 {{- $original := fromToml .chezmoi.stdin -}}
 {{- $config := deepCopy $original -}}
-{{- $_ := set $config "model_reasoning_effort" .agent_defaults.reasoning_effort -}}
+{{- $_ := set $config "model_reasoning_effort" "medium" -}}
+{{- $agents := get $config "agents" | default (dict) -}}
+{{- $_ := set $agents "default_subagent_model" "gpt-6.2-sol" -}}
+{{- $_ := set $agents "default_subagent_reasoning_effort" "high" -}}
+{{- $_ := set $config "agents" $agents -}}
 {{- $fallbacks := get $config "project_doc_fallback_filenames" | default (list) -}}
 {{- if not (has "CLAUDE.md" $fallbacks) -}}
   {{- $_ := set $config "project_doc_fallback_filenames" (append $fallbacks "CLAUDE.md") -}}
