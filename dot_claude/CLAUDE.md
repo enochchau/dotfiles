@@ -124,6 +124,7 @@ This is the only definition of "the agent bubble". Skills refer to it by that na
   - `always-has-been`: a pre-existing issue
   - `monkey-puppet`: awkward or suspicious code
   - `giga-brain-wojak`: over-engineering
+  - `huddle-thumbs-up`: quick sign-off or acknowledgment, nothing more to discuss
 - Markers a skill adds, like a category tag (`[yagni]`) or the fix-reply marker (`[fix]`), are the first thing in the bubble text, followed by a space.
 - Plaintext by default: the whole comment goes in the bubble, and the only thing after the closing fence is the meme's `<img>` line and the blank line under it, if there is a meme.
 - Fallback: when the comment needs markdown a code block kills (links, including the ticket and PR links required above, inline code, code blocks, GitHub suggestion blocks), or would wrap past about 6 bubble lines, the bubble holds the marker plus a one-line gist and the rest follows as normal markdown after the closing fence (with a meme, after the `<img>` line and the blank line under it, which ends the `<img>` HTML block so the markdown renders).
