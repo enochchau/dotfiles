@@ -35,7 +35,7 @@ Use these headings, in this order.
 Finished work only. Group by workstream or by PR/artifact, not by time. For each item:
 
 - **Outcome first:** what is now true, in one line.
-- **Evidence you actually have:** test counts as reported (`58/58`, not "tests pass"), links to PRs, reviews and artifacts, short commit shas, and code locations as file and line per the "General" section of `~/.claude/CLAUDE.md`.
+- **Evidence you actually have:** test counts as reported (`58/58`, not "tests pass"), links to PRs, reviews and artifacts, short commit shas, and code locations as file and line per the "General" section of your agent instructions file.
 - **Who verified it:** "second agent checked it", "I read it back from GitHub", or "not verified by me" when all you have is the worker's word.
 - **Ran vs read:** say whether tests or commands were run, or the code was only read.
 
@@ -68,7 +68,7 @@ Every decision or input that is the user's to give.
 - One lead line: the state of play in one sentence. Then the three sections.
 - Bullets with a bold lead-in. Tables only for enumerable facts, such as per-PR status.
 - Links for PRs and artifacts. Absolute paths for scratch files.
-- Tone, wording, and banned words follow `~/.claude/CLAUDE.md` ("Tone & Communication Style" and "General"), plus any project CLAUDE.md in effect. Do not restate those rules, follow them.
+- Tone, wording, and banned words follow your agent instructions file ("Tone & Communication Style" and "General"), plus any project `AGENTS.md` / `CLAUDE.md` in effect. Do not restate those rules, follow them.
 - Length scales with how much happened. Cut detail before cutting a section. An empty section still appears and says "nothing".
 - No closing recap and no offers. The questions section is the only place you ask for anything.
 - With a focus argument, print the lead line and only the sections asked for.
