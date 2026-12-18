@@ -34,6 +34,11 @@
 - Add each TODO a session turns up (deferred work, a follow-up I asked to remember, an open question left for later) as a bullet with enough context to act on it cold: what, where (file and line, PR, ticket, ids), and why.
 - Remove items a session handles. Read the file before editing so you don't drop someone else's items.
 
+# Rex
+
+- When you start a command in a new Rex tab, pane or session (`rex new`, `window new`, `run`, `split`), pass `--interactive`. Without it `.zshrc` is skipped, so mise tools like `pnpm` are missing from PATH.
+- Before starting agents in several tabs, start one and check that `command -v pnpm` works there.
+
 # Heavy Commands
 
 Covers typecheck (`tsc`, `tsgo`, `pnpm typecheck`), full or broad test runs, builds, `pnpm install`, dev servers, and docker containers or compose stacks, always, however many sessions are open. One or two test files don't count unless the runner does heavy setup (`test-ntl`). Subagents load this file, so briefs needn't repeat it.{{ if eq .agent "claude" }} Explore, Plan and web-fetch agents don't, so never hand them heavy commands.{{ end }}
@@ -69,11 +74,12 @@ Covers typecheck (`tsc`, `tsgo`, `pnpm typecheck`), full or broad test runs, bui
 - After a body of work, review it with `standards-review` and fix all confirmed findings before moving on. A trivial diff (docs, comments, formatting, a rename, a few lines with no new logic) only needs a reread of the diff.
 - Its checklist and verification rules (`~/.agents/skills/standards-review/SKILL.md` sections 2 and 3) are the only copy. Every review covers them in one pass, and every reviewer subagent gets that file up front.
 - Post PR review comments line-wise, as one review through `gh api` (standards-review section 6).
+- When I ask you to check, fix or address comments on my PR, finish every thread without asking first: make the fix, commit it, push it to that PR's branch, reply in the thread with a `[fix]` bubble saying what changed, then resolve the thread. This push needs no separate approval. If you don't make the change a comment asks for, reply with the reason and leave that thread open.
 
 # Agent Bubble on Posted Comments
 
 This is the only definition of "the agent bubble". Skills refer to it by that name and must not restate the format.
-- Scope: every comment, reply, or review body an LLM agent posts or edits under my account on a service others read: GitHub PR and issue comments, review bodies, Linear comments, and similar. Not PR titles, PR descriptions, issue descriptions, or commit messages.
+- Scope: every comment, reply, or review body an LLM agent posts or edits under my account on a service others read: GitHub PR and issue comments, review bodies, Linear comments, Slack messages and thread replies (drafts too), and similar. Not PR titles, PR descriptions, issue descriptions, or commit messages.
 - Format: the body starts with a `text` fenced code block where a random cowsay animal, in a random cowsay appearance mode, says the comment, with the posting agent's name in normal capitalization (`Claude`, `Codex`) two spaces after the last art line (unless a meme replaces the animal, below):
 
 ````
