@@ -3,7 +3,7 @@ MISE_LEGACY_VERSION_FILE = 0
 
 [tools]
 usage = "latest"
-node = "24"
+node = "26"
 go = "latest"
 
 [settings]
