@@ -25,17 +25,10 @@ default
 actually
 bud-frogs
 cheese
-daemon
-dragon
-elephant
-llama
-meow
 milk
 moose
 stegosaurus
 sus
-turkey
-turtle
 tux
 '
 

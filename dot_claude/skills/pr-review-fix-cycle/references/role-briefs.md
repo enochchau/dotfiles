@@ -39,7 +39,7 @@ Rules:
 - Read the PR description first (`gh pr view {{PR_NUMBER}} --repo {{OWNER}}/{{REPO}} --json body --jq .body`). If the PR line above says "not opened yet", read the commit messages instead (`git log --format=%B {{BASE_SHA}}..{{HEAD_SHA}}`). Either one is intent, not truth. Check its claims against the code.
 - Read every changed file in full at {{HEAD_SHA}}, not only the hunks. Skip lockfiles, generated and vendored files.
 
-Checklist: read sections 2 and 3 of ~/.claude/skills/standards-review/SKILL.md (read the file, don't invoke the skill) and ~/.claude/rules/coding-standards.md, and cover every item in one pass. Correctness comes first: logic bugs, error handling, data loss, races and idempotency, auth and tenant scoping, migrations, API and schema mismatches, edge cases, missing tests on risky logic. Then every checklist item, plus the repo rules.
+Checklist: read sections 2 and 3 of ~/.agents/skills/standards-review/SKILL.md (read the file, don't invoke the skill) and ~/.agents/rules/coding-standards.md, and cover every item in one pass. Correctness comes first: logic bugs, error handling, data loss, races and idempotency, auth and tenant scoping, migrations, API and schema mismatches, edge cases, missing tests on risky logic. Then every checklist item, plus the repo rules.
 
 {{ROUND_2_BLOCK}}
 
@@ -104,7 +104,7 @@ Verdict per finding: `confirmed`, `adjusted` (real, but you corrected the claim,
 
 Write {{VERIFIED_PATH}}: every input finding with its fields plus `verdict`, `verifier_notes` (what you checked, with <sha>:<path>:<line>), and for survivors `comment_body`.
 
-Comment text: load the `write-github-pr-comments-in-my-voice` skill and follow it. Every comment body and the review body start with the agent bubble (defined in `~/.claude/CLAUDE.md`, section "Agent Bubble on Posted Comments"), built with the script that section names. One comment per finding on its line: what is wrong, the concrete scenario, the fix. In round 2+, a comment about a bad fix links the earlier thread.
+Comment text: load the `write-github-pr-comments-in-my-voice` skill and follow it. Every comment body and the review body start with the agent bubble (defined in your agent instructions file, section "Agent Bubble on Posted Comments"), built with the script that section names. One comment per finding on its line: what is wrong, the concrete scenario, the fix. In round 2+, a comment about a bad fix links the earlier thread.
 
 Posting ({{POST_OR_DRY_RUN}}):
 1. `gh pr view {{PR_NUMBER}} --repo {{OWNER}}/{{REPO}} --json headRefOid --jq .headRefOid` must equal {{HEAD_SHA}}. If it differs, the PR moved. Stop and report. Do not post.
@@ -126,7 +126,7 @@ Role: FIXER. You change code, push, reply, and resolve, for PR #{{PR_NUMBER}} on
 Work only in {{WORKDIR}}, where {{BRANCH}} is checked out. Confirm with `git rev-parse --abbrev-ref HEAD` and `git rev-parse HEAD` before editing. HEAD must be {{HEAD_SHA}}. If not, stop and report.
 Do not touch other worktrees or branches. Push only {{BRANCH}}. Owned branches: {{OWNED_BRANCHES}}.
 
-1. List review threads (github-api.md). Work every unresolved thread whose first comment carries the agent bubble (match with the detection rule from the CLAUDE.md section "Agent Bubble on Posted Comments"). Read all replies. A human reply that disagrees means leave the thread alone and report it.
+1. List review threads (github-api.md). Work every unresolved thread whose first comment carries the agent bubble (match with the detection rule from the "Agent Bubble on Posted Comments" section of your agent instructions file). Read all replies. A human reply that disagrees means leave the thread alone and report it.
 2. For each thread, read the code, then either:
    - fix it at the root cause, with a test where the finding was a behavior bug, or
    - if the finding is wrong or contradicts an owner decision above, change nothing and plan a short reply saying why.

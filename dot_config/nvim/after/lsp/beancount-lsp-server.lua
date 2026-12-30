@@ -23,4 +23,16 @@ return {
             },
         },
     },
+    -- server registers semantic tokens dynamically, nvim only reads the static legend
+    handlers = {
+        ["client/registerCapability"] = function(err, params, ctx)
+            local client = assert(vim.lsp.get_client_by_id(ctx.client_id))
+            for _, reg in ipairs(params.registrations) do
+                if reg.method == "textDocument/semanticTokens" then
+                    client.server_capabilities.semanticTokensProvider = reg.registerOptions
+                end
+            end
+            return vim.lsp.handlers["client/registerCapability"](err, params, ctx)
+        end,
+    },
 }

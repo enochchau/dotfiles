@@ -10,21 +10,21 @@ Run review -> verify -> post -> fix as separate subagents, for one round plus a 
 
 Arguments: `$ARGUMENTS`. PR numbers or branch names, plus optional `--rounds N`. Without it, run one round and a second only when step 6 says so. `--rounds N` runs exactly N rounds. Branches with no PR yet go through step 1 first.
 
-The session running this skill is the orchestrator. It writes briefs, launches subagents, checks their output against GitHub, and reports to the owner. It does not review or fix code itself. When `~/.claude/CLAUDE.md` Orchestrator Mode applies, launch every role below as one of its workers, picked by its tiers (reviewer and verifier are code review, so `opus-xhigh`), and follow its other requirements.
+The session running this skill is the orchestrator. It writes briefs, launches subagents, checks their output against GitHub, and reports to the owner. It does not review or fix code itself. When your agent instructions file's Orchestrator Mode section applies, launch every role below as one of its workers, picked by its tiers (reviewer and verifier are code review, so `xhigh`, `opus-xhigh` for Claude), and follow its other requirements.
 
 ## Source of truth, not copies
 
-- Review checklist: `~/.claude/skills/standards-review/SKILL.md` sections 2 and 3, plus `~/.claude/rules/coding-standards.md`. Reviewers and verifiers read those. Do not paraphrase them into briefs.
+- Review checklist: `~/.agents/skills/standards-review/SKILL.md` sections 2 and 3, plus `~/.agents/rules/coding-standards.md`. Reviewers and verifiers read those. Do not paraphrase them into briefs.
 - Comment wording: the `write-github-pr-comments-in-my-voice` skill. Every role that writes text for GitHub loads it.
 - Repo rules: the repo's `AGENTS.md` / `CLAUDE.md` files, PR title and body guidelines, PR creation tooling, and stack tooling. Repo rules win over this skill on how to open PRs and manage the stack.
-- Role briefs: [references/role-briefs.md](references/role-briefs.md). GitHub calls: [references/github-api.md](references/github-api.md). Paste the role brief into the subagent prompt with placeholders filled, and give it the absolute path of `github-api.md` (`${CLAUDE_SKILL_DIR}/references/github-api.md`).
+- Role briefs: [references/role-briefs.md](references/role-briefs.md). GitHub calls: [references/github-api.md](references/github-api.md). Paste the role brief into the subagent prompt with placeholders filled, and give it the absolute path of `github-api.md` (`~/.agents/skills/pr-review-fix-cycle/references/github-api.md`).
 
 ## When not to use
 
 - A single review with no fixing or posting: use `standards-review`.
 - Someone else's PR you were only asked to comment on: no fixer round. Run review, verify and post once, and stop.
 - Do not use `/review-pr`, `/code-review`, or `standards-review` inside this cycle. Reviewers work by hand from the checklist.
-- Round 1 of this cycle is the code review that `~/.claude/CLAUDE.md` "Code Review" asks for after a body of work. When the cycle will run on that work, do not also run `standards-review` or a self-review pass before opening the PR. Tests, typecheck, and lint still run before the push.
+- Round 1 of this cycle is the code review that the "Code Review" section of your agent instructions file asks for after a body of work. When the cycle will run on that work, do not also run `standards-review` or a self-review pass before opening the PR. Tests, typecheck, and lint still run before the push.
 
 ## Before round 1
 
@@ -34,7 +34,7 @@ Collect these once and put them in every brief:
 2. **Per PR**: number, branch, the worktree where that branch is checked out (absolute path), base sha, head sha. Use shas for diff ranges (`<base_sha>...<head_sha>`), never branch names, since a lower branch can move mid-round. Resolve with `gh pr view <n> --json number,headRefName,headRefOid,baseRefName,url` and `git merge-base <base> <head>`. For a branch whose reviewer starts before its PR is open (step 1), the number is "not opened yet", the head sha is `git rev-parse <branch>`, and artifact files use the branch name in place of `<pr>`.
 3. **Owner decisions** already made in the conversation, the plan, or PR descriptions. Reviewers must not re-raise them, and fixers decline findings that contradict them.
 4. **Known failing tests** on the base branch. Ask the owner or run the affected suites on the base once. List them so nobody blames the PR for them.
-5. **Verify commands** (`{{VERIFY_COMMANDS}}` in the fixer brief): typecheck, lint, and tests scoped to the code the PR touches, not the whole suite. Mark which commands are slow. Fixers run the fast ones as they go and the slow ones once, after their last fix commit. Example for the FDP repo: `NTL_CORE_COUNT=<a quarter of the cores> pnpm --filter fdp-backend test-ntl <touched scenario directory>` is slow. Its first run rebuilds a database template and takes about 10 minutes, so run it once and pass only the touched scenario directory.
+5. **Verify commands** (`{{VERIFY_COMMANDS}}` in the fixer brief): typecheck, lint, and tests scoped to the code the PR touches, not the whole suite. Mark which commands are slow. Fixers run the fast ones as they go and the slow ones once, after their last fix commit. Example: an integration suite like `pnpm --filter <backend package> test:integration <touched test directory>` is slow when its first run rebuilds a test database and takes about 10 minutes, so run it once and pass only the touched test directory.
 6. **Owned branches**: which branches belong to the owner. Only these get pushed, rebased, or force-pushed.
 7. **Artifact directory**: findings, verified, and payload files go in the session scratchpad or another directory outside every repo, one file per PR per round (`findings-<pr>-r<round>.json`, `verified-<pr>-r<round>.json`, `review-<pr>-r<round>.json`).
 8. **Go-ahead**. Opening PRs, pushing, and posting comments are visible to others. Unless the owner already asked for this cycle or for those actions in this session, confirm once before the first push, PR creation, or post.
@@ -45,7 +45,7 @@ Collect these once and put them in every brief:
 
 When a branch of work is finished and committed:
 
-1. If you want an independent re-run of its checks (for example the session's CLAUDE.md says not to take a worker's "tests pass" on faith), launch that re-run and the round 1 reviewer (step 2) at the same time, on the committed head sha. The reviewer reads from shas and needs neither the push nor the test results. If the re-run fails, stop the reviewer or discard its findings, fix, recommit, and restart both on the new head sha.
+1. If you want an independent re-run of its checks (for example your agent instructions file says not to take a worker's "tests pass" on faith), launch that re-run and the round 1 reviewer (step 2) at the same time, on the committed head sha. The reviewer reads from shas and needs neither the push nor the test results. If the re-run fails, stop the reviewer or discard its findings, fix, recommit, and restart both on the new head sha.
 2. Once the tests pass (the re-run, when there is one), push it (`git push -u origin <branch>`, plain push).
 3. Open it as a draft against the branch below it in the stack, or the default branch for the bottom PR. Use the repo's own PR tool or guidelines when they exist. Otherwise `gh pr create --draft --base <below> --head <branch> --title <title> --body-file <file>`.
 4. If the repo uses stacked PRs, add it to the stack with the repo's stack tool. Never use a stack command that force-pushes, rebases, or re-submits branches or PRs you do not own.
@@ -71,7 +71,7 @@ The verifier posts the survivors as one review with event `COMMENT` (calls in gi
 
 - confirming the PR head still equals the head sha it verified. If the head moved, stop and report instead of posting;
 - confirming every anchor is an added right-side line in `git diff -U0 <base_sha>...<head_sha> -- <path>`;
-- checking for an existing agent review from this round, one whose body carries the agent bubble (defined in `~/.claude/CLAUDE.md`, section "Agent Bubble on Posted Comments"), to avoid a duplicate.
+- checking for an existing agent review from this round, one whose body carries the agent bubble (defined in your agent instructions file, section "Agent Bubble on Posted Comments"), to avoid a duplicate.
 
 Each comment body starts with the agent bubble. On a 422, fix the anchor and retry the whole review once. Never fall back to posting comments one at a time. Zero survivors: post nothing.
 

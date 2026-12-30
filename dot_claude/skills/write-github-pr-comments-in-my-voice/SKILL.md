@@ -20,7 +20,7 @@ Ten comments that all start with "nit:" and all end with a period read as genera
 Every comment and review body you post starts with the agent bubble (defined in the shared "Agent Bubble on Posted Comments" instructions), once, even in a multi-line comment.
 That section also says when the text stays in the bubble and when it moves to fallback markdown after the fence.
 The voice applies to the text inside the bubble and to any fallback markdown, and lowercase at the start is fine.
-In the examples, `<agent bubble: ...>` stands for the bubble built around that text with the script from CLAUDE.md. Lines after it are fallback markdown.
+In the examples, `<agent bubble: ...>` stands for the bubble built around that text with the script from your agent instructions file. Lines after it are fallback markdown.
 
 ```
 <agent bubble: I don't think we need the retry here.
@@ -154,4 +154,4 @@ Read each draft once and check:
 
 ## Example bank
 
-For a batch of comments, a long reply, pushback, or any time the voice feels off, use the examples above. For work repositories, use [example-comments.md](example-comments.md) if that machine has a local copy. It has verbatim comments from the user grouped by intent.
+For a batch of comments, a long reply, pushback, or any time the voice feels off, use the examples above and read [example-comments.md](example-comments.md). It has the user's real comments grouped by intent.

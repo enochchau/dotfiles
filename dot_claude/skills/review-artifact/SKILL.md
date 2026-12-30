@@ -17,7 +17,7 @@ Arguments: `$ARGUMENTS`. PR numbers, PR URLs, or branch names. Nothing means the
 
 ## 1. Scope
 
-Resolve each value once, print it, and paste the literal sha into later commands. A git command with an empty variable usually succeeds and describes the wrong code. `standards-review` section 1 (`~/.claude/skills/standards-review/SKILL.md`) has the full commands. The short version:
+Resolve each value once, print it, and paste the literal sha into later commands. A git command with an empty variable usually succeeds and describes the wrong code. `standards-review` section 1 (`~/.agents/skills/standards-review/SKILL.md`) has the full commands. The short version:
 
 - **PR number or URL:** `gh pr view <n> --json number,url,title,body,headRefName,headRefOid,baseRefName`, then `git fetch origin pull/<n>/head`. Head is `headRefOid`. Base is `git merge-base origin/<baseRefName> <head>`.
 - **Branch, or nothing:** head is the branch tip. Base is the merge-base with the branch it targets: its PR's base if it has a PR, otherwise the default branch. Uncommitted work is not on the host, so it can't be linked. Say the page covers committed work only.
@@ -32,7 +32,7 @@ Then:
 
 ## 2. The page
 
-Exactly five sections, in this order. Every section appears even when it has nothing to show, and then says so in one line with the reason. Page skeleton, section templates, and the highlighting snippet: [references/page-skeleton.md](references/page-skeleton.md) (`${CLAUDE_SKILL_DIR}/references/page-skeleton.md`).
+Exactly five sections, in this order. Every section appears even when it has nothing to show, and then says so in one line with the reason. Page skeleton, section templates, and the highlighting snippet: [references/page-skeleton.md](references/page-skeleton.md) (`~/.agents/skills/review-artifact/references/page-skeleton.md`).
 
 The header carries the PR title and link, the layer position for a stack, the base and head shas, the date built, a two-sentence summary of what the change does, and the "Not verified" list.
 
@@ -127,7 +127,7 @@ Screenshots usually need a running app, which is heavy. Sections 2-5 are read-on
 
 ## 6. Orchestrated sessions
 
-When `~/.claude/CLAUDE.md` puts the session in orchestrator mode, follow its rules for picking workers and writing briefs. This section only says what goes in the brief.
+When your agent instructions file puts the session in orchestrator mode, follow its rules for picking workers and writing briefs. This section only says what goes in the brief.
 
 Give the worker:
 

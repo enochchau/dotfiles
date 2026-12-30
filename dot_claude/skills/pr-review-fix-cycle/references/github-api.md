@@ -24,7 +24,7 @@ A hunk header `@@ -a,b +c,d @@` marks new-file lines `c` through `c+d-1` as adde
 
 ## Existing agent reviews (duplicate check)
 
-Agent comments carry the agent bubble (defined in `~/.claude/CLAUDE.md`, section "Agent Bubble on Posted Comments"). The `startswith` below is the detection rule from that section.
+Agent comments carry the agent bubble (defined in your agent instructions file, section "Agent Bubble on Posted Comments"). The `startswith` below is the detection rule from that section.
 
 ```bash
 gh api --paginate "repos/<owner>/<repo>/pulls/<n>/reviews?per_page=100" \
@@ -35,7 +35,7 @@ An agent review whose `commit_id` equals the current head sha means this round a
 
 ## Post one review
 
-Payload file, written outside the repo. In the examples, `<agent bubble: ...>` stands for the agent bubble from CLAUDE.md built around that text, plus any fallback markdown after its fence. The payload has this shape:
+Payload file, written outside the repo. In the examples, `<agent bubble: ...>` stands for the agent bubble from your agent instructions file built around that text, plus any fallback markdown after its fence. The payload has this shape:
 
 ```json
 {
@@ -48,7 +48,7 @@ Payload file, written outside the repo. In the examples, `<agent bubble: ...>` s
 }
 ```
 
-Never type the bubble into the JSON by hand. Build each body file with the script from that CLAUDE.md section, then assemble the payload with `jq --rawfile` so backslashes, backticks, and newlines survive:
+Never type the bubble into the JSON by hand. Build each body file with the script from that section of your agent instructions file, then assemble the payload with `jq --rawfile` so backslashes, backticks, and newlines survive:
 
 ```bash
 jq -n --arg sha "<full head sha>" \
@@ -102,12 +102,12 @@ query($owner:String!, $repo:String!, $number:Int!, $endCursor:String) {
 
 - `id` (`PRRT_...`) is the thread id for resolving.
 - The first comment's `fullDatabaseId` is the REST comment id for replying. `databaseId` no longer exists on review comments, so use `fullDatabaseId`. It comes back as a string.
-- Ours are threads whose first comment body carries the agent bubble. Match on the detection rule from that CLAUDE.md section (jq: `startswith("```text\n _")`). Read every reply in the thread. A human reply that disagrees means do not resolve.
+- Ours are threads whose first comment body carries the agent bubble. Match on the detection rule from that section of your agent instructions file (jq: `startswith("```text\n _")`). Read every reply in the thread. A human reply that disagrees means do not resolve.
 - `isOutdated: true` only means the line moved. It proves nothing about a fix.
 
 ## Reply on a thread
 
-`<reply-body-file>` holds the agent bubble from CLAUDE.md, its text starting with `[fix] <what changed>`. Always pass the body from the file, never inline with `-f`.
+`<reply-body-file>` holds the agent bubble from your agent instructions file, its text starting with `[fix] <what changed>`. Always pass the body from the file, never inline with `-f`.
 
 ```bash
 gh api --method POST repos/<owner>/<repo>/pulls/<n>/comments/<comment_id>/replies \

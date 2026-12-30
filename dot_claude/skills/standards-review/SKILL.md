@@ -166,8 +166,8 @@ show the drafted review first unless they said to post it. Posting is visible to
    generated. In every inline finding comment the bubble text starts with `[<category>] ` using
    the finding's section 2 tag. The review body has no category tag.
 3. Write the payload to a temp file outside the repo. In the example, `<agent bubble: ...>`
-   stands for the bubble from CLAUDE.md built around that text, plus any fallback markdown
-   after its fence. The payload has this shape:
+   stands for the bubble from your agent instructions file built around that text, plus any
+   fallback markdown after its fence. The payload has this shape:
 
    ```json
    {
@@ -181,8 +181,8 @@ show the drafted review first unless they said to post it. Posting is visible to
    ```
 
    Never type the bubble into the JSON by hand. Build each body file with the script from that
-   CLAUDE.md section, then assemble the payload with `jq --rawfile` so backslashes, backticks,
-   and newlines survive:
+   section of your agent instructions file, then assemble the payload with `jq --rawfile` so
+   backslashes, backticks, and newlines survive:
 
    ```bash
    jq -n --arg sha "<head sha>" \
