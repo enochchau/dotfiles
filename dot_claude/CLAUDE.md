@@ -30,7 +30,7 @@
 
 # Heavy Commands
 
-Covers typecheck (`tsc`, `tsgo`, `pnpm typecheck`), full or broad test runs, builds, `pnpm install`, dev servers, and docker containers or compose stacks, always, however many sessions are open. One or two test files don't count unless the runner does heavy setup (`test-ntl`). Subagents load this file, so briefs needn't repeat it. Explore, Plan and web-fetch agents don't, so never hand them heavy commands.
+Apply these rules only when the command runs inside a Git worktree. Outside a Git worktree, skip the usage check and heavy lock rules below. Covers typecheck (`tsc`, `tsgo`, `pnpm typecheck`), full or broad test runs, builds, `pnpm install`, dev servers, and docker containers or compose stacks, always, however many sessions are open. One or two test files don't count unless the runner does heavy setup (`test-ntl`). Subagents load this file, so briefs needn't repeat it. Explore, Plan and web-fetch agents don't, so never hand them heavy commands.
 
 1. Check usage: `sysctl -n kern.memorystatus_level; top -l 2 -n 0 -s 1 | rg 'CPU usage' | tail -1`. The first number is memory free %. Busy means memory free under 20% or CPU idle under 25%.
 2. If busy, probe the lock: `lockf -s -k -t 0 ~/.agents/locks/heavy.lock true`. Exit 75: another agent holds it, so queue on it. Exit 0: something else is loading the machine, so don't start, tell me the numbers.
@@ -48,6 +48,10 @@ Covers typecheck (`tsc`, `tsgo`, `pnpm typecheck`), full or broad test runs, bui
    - Someone is using it if any of these hold: I said I'm testing on it and haven't said I'm done; another session asked for it or was handed it; its backend log shows requests in the last 15 minutes; a browser or other client holds an open connection to its frontend or backend port (`lsof -nP -iTCP:<port>`).
    - If any check is positive or you can't run it, leave the stack up and tell me the usage numbers and what you found.
    - Tell me what you stopped and the command that brings it back.
+
+# Rex Usage
+
+Use Rex commands for terminal session, tab, pane, command, and output operations only when the current terminal is in a Rex context. If the current terminal is not in a Rex context, use the normal terminal workflow and don't invoke Rex for that work. When the Rex context doesn't identify the intended pane reliably, don't trust `REX_BLOCK` or `rex whoami`; pass explicit `-s` and `-b` targets, or ask me which session and pane to use.
 
 # Orchestrator Mode (Fable only)
 
